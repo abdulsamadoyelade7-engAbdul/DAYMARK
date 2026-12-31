@@ -1,12 +1,12 @@
 {
-  "projectId": "gen-lang-client-0091419981",
-  "appId": "1:724284923893:web:4d0399a2a0fbe55c69cabc",
-  "apiKey": "AIzaSyBQX2lSGonocBY5sdCtm_2liAHcqKjtvDY",
-  "authDomain": "gen-lang-client-0091419981.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-daymark-5781db15-2a68-4619-98f8-ac88e35c224b",
-  "storageBucket": "gen-lang-client-0091419981.firebasestorage.app",
-  "messagingSenderId": "724284923893",
-  "measurementId": "",
-  "oAuthClientId": "724284923893-ar3ocac0ht6edonu10kjpjli1qlmj3ci.apps.googleusercontent.com",
+  "projectId": "daymark-56eee",
+  "appId": "1:415111801050:web:f201db44a26ccea4d99de3",
+  "apiKey": "AIzaSyA8f0PJdelb3gFk_ynHRE-OMo3aatVXMik",
+  "authDomain": "daymark-56eee.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "daymark-56eee.firebasestorage.app",
+  "messagingSenderId": "415111801050",
+  "measurementId": "G-ER8KMRBML7",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 
 interface SyncControlProps {
   user: User | null;
+  emailVerified: boolean;
   authReady: boolean;
   isSigningIn: boolean;
   syncError: string | null;
@@ -23,6 +24,7 @@ function getUserInitials(user: User): string {
 
 export function SyncControl({
   user,
+  emailVerified,
   authReady,
   isSigningIn,
   syncError,
@@ -133,7 +135,12 @@ export function SyncControl({
               )}
 
               <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#5E5F57]">
-                {syncError ? (
+                {!emailVerified ? (
+                  <>
+                    <CloudOff className="h-3.5 w-3.5 text-[#9C5336]" aria-hidden="true" />
+                    <span className="text-[#9C5336]">Verify email to sync</span>
+                  </>
+                ) : syncError ? (
                   <>
                     <CloudOff className="h-3.5 w-3.5 text-[#9C5336]" aria-hidden="true" />
                     <span className="text-[#9C5336]">Sync interrupted</span>

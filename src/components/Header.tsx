@@ -13,6 +13,7 @@ interface HeaderProps {
   habits: Habit[];
   onSelectDate: (dateKey: string) => void;
   user: User | null;
+  emailVerified: boolean;
   authReady: boolean;
   isSigningIn: boolean;
   syncError: string | null;
@@ -27,6 +28,7 @@ export function Header({
   habits,
   onSelectDate,
   user,
+  emailVerified,
   authReady,
   isSigningIn,
   syncError,
@@ -138,6 +140,7 @@ export function Header({
 
           <SyncControl
             user={user}
+            emailVerified={emailVerified}
             authReady={authReady}
             isSigningIn={isSigningIn}
             syncError={syncError}

@@ -4,8 +4,10 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AddHabitForm } from './components/AddHabitForm';
 import { AlarmAlert } from './components/AlarmAlert';
 import { AmbientParallax } from './components/AmbientParallax';
+import { AuthModal } from './components/AuthModal';
 import { CustomAlarmModal } from './components/CustomAlarmModal';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
+import { EmailVerifyBanner } from './components/EmailVerifyBanner';
 import { EmptyState } from './components/EmptyState';
 import { HabitRow } from './components/HabitRow';
 import { Header } from './components/Header';
@@ -67,15 +69,19 @@ function extractFriendlySyncError(error: unknown): string {
 export default function App() {
   const {
     user,
+    emailVerified,
     authReady,
     isSigningIn,
     authError,
-    signInWithGoogle,
+    openAuthModal,
+    resendVerificationEmail,
+    refreshUserVerification,
     signOutUser,
     clearAuthError,
   } = useAuth();
 
-  const uid = user?.uid ?? null;
+  // Only sync with Firestore once the signed-in account has a verified email
+  const uid = user && emailVerified ? user.uid : null;
 
   const [localHabits, setLocalHabits] = useState<Habit[]>(() => loadHabits());
   const [cloudHabits, setCloudHabits] = useState<Habit[]>([]);
@@ -597,12 +603,11 @@ export default function App() {
             habits={habits}
             onSelectDate={setSelectedDateKey}
             user={user}
+            emailVerified={emailVerified}
             authReady={authReady}
             isSigningIn={isSigningIn}
             syncError={syncError}
-            onSignIn={() => {
-              void signInWithGoogle();
-            }}
+            onSignIn={openAuthModal}
             onSignOut={() => {
               handleDismissUndo();
               void signOutUser();
@@ -610,6 +615,15 @@ export default function App() {
           />
 
           <main className="mx-auto max-w-[720px] px-4 pt-8 pb-28 sm:px-6 sm:pt-10">
+            {/* Email verification prompt for unverified email/password accounts */}
+            {user && !emailVerified && (
+              <EmailVerifyBanner
+                email={user.email}
+                onResend={resendVerificationEmail}
+                onRefresh={refreshUserVerification}
+              />
+            )}
+
             {/* Auth / Sync feedback notice */}
             <AnimatePresence>
               {bannerMessage && (
@@ -799,6 +813,8 @@ export default function App() {
             </section>
           </main>
         </div>
+
+        <AuthModal />
 
         <CustomAlarmModal
           isOpen={Boolean(habitEditingAlarm)}
