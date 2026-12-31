@@ -1,0 +1,141 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // ---- Optional Reminder Validation ----
+    function isValidOptionalReminder(data) {
+      return !('reminder' in data)
+        || data.reminder == null
+        || (
+          data.reminder is map
+          && data.reminder.keys().hasAll(['triggerAt', 'targetAt', 'label', 'dismissed'])
+          && data.reminder.keys().hasOnly(['triggerAt', 'targetAt', 'label', 'dismissed'])
+          && data.reminder.triggerAt is string
+          && data.reminder.triggerAt.size() >= 1
+          && data.reminder.triggerAt.size() <= 40
+          && data.reminder.targetAt is string
+          && data.reminder.targetAt.size() >= 1
+          && data.reminder.targetAt.size() <= 40
+          && data.reminder.label is string
+          && data.reminder.label.size() >= 1
+          && data.reminder.label.size() <= 40
+          && data.reminder.dismissed is bool
+        );
+    }
+
+    // ---- Entity Validation Blueprint ----
+    // Strictly free of existing() / diff() so it is safe on both create and update.
+    function isValidHabit(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'name',
+        'color',
+        'completedDates',
+        'createdAt',
+        'updatedAt',
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'name',
+        'color',
+        'completedDates',
+        'reminder',
+        'createdAt',
+        'updatedAt',
+      ])
+      && data.ownerId is string
+      && isValidId(data.ownerId)
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.name is string
+      && data.name.size() >= 1
+      && data.name.size() <= 80
+      && data.color is string
+      && data.color in ['sage', 'terracotta', 'ochre', 'slate', 'plum', 'cedar']
+      && data.completedDates is map
+      && data.completedDates.size() <= 3660
+      && isValidOptionalReminder(data)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // ---- Action-Based Update Helpers ----
+    function isToggleDateAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['completedDates', 'updatedAt'])
+        || incoming().diff(existing()).affectedKeys().hasOnly(['completedDates', 'reminder', 'updatedAt']);
+    }
+
+    function isRenameAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])
+        || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'reminder', 'updatedAt']);
+    }
+
+    function isRecolorAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['color', 'updatedAt']);
+    }
+
+    function isReminderAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['reminder', 'updatedAt']);
+    }
+
+    // ---- User Habits Collection ----
+    // Path: /users/{userId}/habits/{habitId}
+    match /users/{userId}/habits/{habitId} {
+      allow get: if isOwner(userId) && isValidId(habitId);
+
+      allow list: if isOwner(userId)
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(habitId)
+        && isValidHabit(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(habitId)
+        && isValidHabit(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isToggleDateAction()
+          || isRenameAction()
+          || isRecolorAction()
+          || isReminderAction()
+        );
+
+      allow delete: if isOwner(userId) && isValidId(habitId);
+    }
+  }
+}

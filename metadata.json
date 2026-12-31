@@ -1,0 +1,6 @@
+{
+  "name": "Daymark",
+  "description": "A calm, focused daily habit tracker with seven-day progress tracking and local persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

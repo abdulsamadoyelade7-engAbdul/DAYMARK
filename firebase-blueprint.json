@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "Habit": {
+      "title": "Habit",
+      "description": "A user's daily tracked habit with its stationery color theme, completed dates, and optional reminder alarm.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this habit.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the habit.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "color": {
+          "type": "string",
+          "description": "Selected Daymark color identifier.",
+          "enum": ["sage", "terracotta", "ochre", "slate", "plum", "cedar"]
+        },
+        "completedDates": {
+          "type": "object",
+          "description": "Map of local YYYY-MM-DD date keys to boolean true when completed (bounded to 3660 entries)."
+        },
+        "reminder": {
+          "type": "object",
+          "description": "Optional reminder alarm with triggerAt, targetAt, label (<= 40 chars), and dismissed flag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the habit was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the habit was last modified."
+        }
+      },
+      "required": ["ownerId", "name", "color", "completedDates", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "Private collection of habits owned exclusively by the authenticated user matching userId."
+    }
+  }
+}
